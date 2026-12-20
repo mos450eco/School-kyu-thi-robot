@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>学校案内・会話ロボット - フェイス</title>
+  <title>ロボット - フェイス（アイトラッキング）</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous"></script>
   <style>
@@ -11,7 +11,7 @@
       --bg-color: #0f172a;
       --eye-bg: #f8fafc;
       --lid-color: #334155;
-      --line-color: #475569; /* 藍色の輪郭・口 */
+      --line-color: #475569; /* 藍色の輪郭・口・まぶたの線 */
       --iris-outer: #0ea5e9;
       --iris-inner: #38bdf8;
       --iris-glow: rgba(56, 189, 248, 0.55); /* ぼやっと水色に光る */
@@ -72,7 +72,7 @@
       justify-content: center;
       width: 100%;
       max-width: 960px;
-      margin-top: -150px;
+      margin-top: -110px;
       transform: scale(1.25);
     }
 
@@ -119,14 +119,16 @@
       justify-content: center;
     }
 
+    /* 瞳孔 */
     .iris::before {
       content: "";
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
-      background: rgba(3, 105, 161, 0.55);
+      background: rgba(3, 105, 161, 0.7);
     }
 
+    /* ハイライト */
     .iris::after {
       content: "";
       position: absolute;
@@ -138,7 +140,7 @@
       background: rgba(255, 255, 255, 0.92);
     }
 
-    /* まぶた（上下シャッター：隙間漏れゼロ） */
+    /* まぶた（上まぶたを手前 z-index:4 にして、閉じ目・ギュッの線をくっきり出す） */
     .lid-top, .lid-bottom {
       position: absolute;
       left: -35%;
@@ -147,61 +149,73 @@
       background: var(--lid-color);
       border-color: var(--line-color);
       border-style: solid;
-      z-index: 3;
-      transition: transform 0.14s ease, border-width 0.1s ease;
+      transition: transform 0.14s ease, border-width 0.1s ease, border-radius 0.14s ease;
     }
 
     .lid-top {
       top: -120%;
+      z-index: 4;
       border-width: 0 0 8px 0;
       transform-origin: center bottom;
     }
 
     .lid-bottom {
       bottom: -120%;
-      border-width: 8px 0 0 0;
+      z-index: 3;
+      border-width: 0; /* 通常時は下まぶたの線を出さない */
       transform-origin: center top;
     }
 
-    /* 表情バリエーション */
-    .face-container.expr-jito .lid-top { transform: translateY(42%); }
-    .face-container.expr-jito .lid-bottom { transform: translateY(-6%); }
+    /* --- 6つの表情＋ニコニコ --- */
 
-    .face-container.expr-kiri .eye.left .lid-top { transform: translateY(40%) rotate(15deg); }
-    .face-container.expr-kiri .eye.right .lid-top { transform: translateY(40%) rotate(-15deg); }
-    .face-container.expr-kiri .lid-bottom { transform: translateY(-10%); }
+    /* 通常（ジト目）：下まぶたなし・半分より少し上で瞳孔がしっかり見える */
+    .face-container.expr-jito .lid-top { transform: translateY(33%); }
+    .face-container.expr-jito .lid-bottom { transform: translateY(0%); }
 
-    .face-container.expr-sad .eye.left .lid-top { transform: translateY(42%) rotate(-16deg); }
-    .face-container.expr-sad .eye.right .lid-top { transform: translateY(42%) rotate(16deg); }
-    .face-container.expr-sad .lid-bottom { transform: translateY(-8%); }
+    /* キリッ：下まぶたなし */
+    .face-container.expr-kiri .eye.left .lid-top { transform: translateY(35%) rotate(15deg); }
+    .face-container.expr-kiri .eye.right .lid-top { transform: translateY(35%) rotate(-15deg); }
+    .face-container.expr-kiri .lid-bottom { transform: translateY(0%); }
 
-    .face-container.expr-half .lid-top { transform: translateY(50%); }
-    .face-container.expr-half .lid-bottom { transform: translateY(-28%); }
+    /* 悲しい（ハの字）：下まぶたなし */
+    .face-container.expr-sad .eye.left .lid-top { transform: translateY(35%) rotate(-16deg); }
+    .face-container.expr-sad .eye.right .lid-top { transform: translateY(35%) rotate(16deg); }
+    .face-container.expr-sad .lid-bottom { transform: translateY(0%); }
 
-    .face-container.expr-close .lid-top { transform: translateY(56%); border-bottom-width: 8px; }
-    .face-container.expr-close .lid-bottom { transform: translateY(-48%); border-top-width: 0; }
+    /* 半目：上まぶただけ半分より少し下ろす（下まぶたなし） */
+    .face-container.expr-half .lid-top { transform: translateY(44%); }
+    .face-container.expr-half .lid-bottom { transform: translateY(0%); }
 
+    /* 閉じ目：上まぶたの線が真ん中にくっきり1本線で見える */
+    .face-container.expr-close .lid-top { transform: translateY(50%); border-bottom-width: 8px; }
+    .face-container.expr-close .lid-bottom { transform: translateY(-50%); }
+
+    /* ギュッ：目全体を傾けてから、上まぶたの線を真ん中にくっきり1本線 */
     .face-container.expr-squeeze .eye.left { transform: rotate(16deg); }
     .face-container.expr-squeeze .eye.right { transform: rotate(-16deg); }
-    .face-container.expr-squeeze .lid-top { transform: translateY(56%); border-bottom-width: 8px; }
-    .face-container.expr-squeeze .lid-bottom { transform: translateY(-48%); border-top-width: 0; }
+    .face-container.expr-squeeze .lid-top { transform: translateY(50%); border-bottom-width: 8px; }
+    .face-container.expr-squeeze .lid-bottom { transform: translateY(-50%); }
 
-    .face-container.expr-smile .lid-top { transform: translateY(22%); }
-    .face-container.expr-smile .lid-bottom { transform: translateY(-38%); border-radius: 50% 50% 0 0; }
+    /* ニコニコ（顔認証されている時に時々する優しい表情） */
+    .face-container.expr-smile .lid-top { transform: translateY(20%); }
+    .face-container.expr-smile .lid-bottom {
+      transform: translateY(-28%);
+      border-radius: 50% 50% 0 0;
+    }
 
     /* まばたき専用 */
     .face-container.is-blinking .lid-top {
-      transform: translateY(58%) !important;
+      transform: translateY(50%) !important;
       border-bottom-width: 8px !important;
       transition: transform 0.08s ease !important;
     }
     .face-container.is-blinking .lid-bottom {
-      transform: translateY(-48%) !important;
-      border-top-width: 0 !important;
+      transform: translateY(-50%) !important;
+      border-radius: 0 !important;
       transition: transform 0.08s ease !important;
     }
 
-    /* ほっぺ */
+    /* ほっぺ（外側＆薄いピンク） */
     .cheek {
       position: absolute;
       bottom: -48px;
@@ -225,7 +239,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 4;
+      z-index: 5;
     }
 
     .mouth-wrap svg {
@@ -258,25 +272,6 @@
       stroke-linejoin: round;
     }
 
-    /* 字幕 */
-    .subtitle-box {
-      position: fixed;
-      bottom: 118px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 90%;
-      max-width: 680px;
-      background: var(--panel-bg);
-      border: 1px solid var(--btn-border);
-      border-radius: 14px;
-      padding: 8px 16px;
-      font-size: 14px;
-      line-height: 1.5;
-      text-align: center;
-      backdrop-filter: blur(6px);
-      z-index: 10;
-    }
-
     .status-badge {
       position: fixed;
       top: 14px;
@@ -299,28 +294,37 @@
       background: #64748b;
     }
     .dot.active { background: #22c55e; }
-    .dot.listening { background: #38bdf8; }
     .dot.error { background: #ef4444; }
 
-    #preview-video {
+    /* 右下のカメラ小窓＋水色枠用の重ねキャンバス */
+    .camera-box {
       position: fixed;
       right: 14px;
-      bottom: 118px;
-      width: 112px;
-      height: 84px;
+      bottom: 112px;
+      width: 144px;
+      height: 108px;
       border-radius: 10px;
-      object-fit: cover;
-      transform: scaleX(-1);
+      overflow: hidden;
       border: 2px solid var(--line-color);
       background: #000;
-      opacity: 0.8;
+      opacity: 0.9;
       z-index: 15;
+    }
+
+    #preview-video, #face-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
     }
 
     /* コントロールパネル */
     .controls {
       position: fixed;
-      bottom: 10px;
+      bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
       width: 96%;
@@ -328,10 +332,10 @@
       background: var(--panel-bg);
       border: 1px solid var(--btn-border);
       border-radius: 16px;
-      padding: 8px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       z-index: 30;
       backdrop-filter: blur(8px);
     }
@@ -348,7 +352,7 @@
       color: var(--text-color);
       border: 1px solid var(--btn-border);
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 7px 12px;
       font-size: 13px;
       cursor: pointer;
     }
@@ -361,7 +365,7 @@
 
     .ui-hidden .controls,
     .ui-hidden .status-badge,
-    .ui-hidden #preview-video {
+    .ui-hidden .camera-box {
       display: none !important;
     }
 
@@ -402,23 +406,21 @@
     <div class="mouth-wrap" id="mouth-area"></div>
   </div>
 
-  <div class="subtitle-box" id="subtitle">
-    カメラON・音声認識ONを押して話しかけてね
+  <div class="camera-box">
+    <video id="preview-video" playsinline muted autoplay></video>
+    <canvas id="face-overlay" width="320" height="240"></canvas>
   </div>
-
-  <video id="preview-video" playsinline muted autoplay></video>
 
   <div class="controls">
     <div class="btn-row">
       <button id="btn-camera">📷 カメラON</button>
-      <button id="btn-voice">🎙️ 音声認識ON</button>
-      <button id="btn-test-talk">💬 お返事テスト</button>
       <button id="btn-theme">☀️ ホワイト</button>
       <button id="btn-cheek" class="active">🌸 ほっぺ</button>
       <button id="btn-hide-ui">👁️ UIを隠す</button>
     </div>
     <div class="btn-row">
       <button data-expr="jito" class="expr-btn active">通常(ジト目)</button>
+      <button data-expr="smile" class="expr-btn">ニコニコ</button>
       <button data-expr="kiri" class="expr-btn">キリッ</button>
       <button data-expr="sad" class="expr-btn">悲しい</button>
       <button data-expr="half" class="expr-btn">半目</button>
@@ -441,14 +443,11 @@
     const pupilLeft = document.getElementById('pupil-left');
     const pupilRight = document.getElementById('pupil-right');
     const mouthArea = document.getElementById('mouth-area');
-    const subtitle = document.getElementById('subtitle');
     const statusDot = document.getElementById('status-dot');
     const statusText = document.getElementById('status-text');
     const videoEl = document.getElementById('preview-video');
-
-    function pick(arr) {
-      return arr[Math.floor(Math.random() * arr.length)];
-    }
+    const overlayCanvas = document.getElementById('face-overlay');
+    const overlayCtx = overlayCanvas.getContext('2d');
 
     // 口形SVG（あ・え・お＝赤、い＝歯の白、う＝左右反転）
     const MOUTHS = {
@@ -525,6 +524,7 @@
       document.body.classList.remove('ui-hidden');
     });
 
+    // カメラOFFの時は指・マウス操作で視線テスト
     window.addEventListener('pointermove', (e) => {
       if (faceDetected) return;
       const nx = (e.clientX / window.innerWidth - 0.5) * 2;
@@ -534,9 +534,9 @@
 
     // まばたき＆待機モーション
     let faceDetected = false;
-    let isSpeaking = false;
     let idleActionBusy = false;
 
+    // 瞬きは「顔がある時」も「ない時」も自然に実行
     function scheduleNextBlink() {
       const delay = 2600 + Math.random() * 2800;
       setTimeout(() => {
@@ -546,26 +546,45 @@
     }
     scheduleNextBlink();
 
+    // 3秒ごとの動き切り替え
     setInterval(() => {
-      if (faceDetected || isSpeaking || idleActionBusy) return;
-      const r = Math.random();
-      if (r < 0.2) {
-        idleActionBusy = true;
-        setExpr('close');
-        setTimeout(() => { if (!faceDetected && !isSpeaking) setExpr('jito'); idleActionBusy = false; }, 2000);
-      } else if (r < 0.36) {
-        idleActionBusy = true;
-        setExpr('squeeze');
-        setTimeout(() => { if (!faceDetected && !isSpeaking) setExpr('jito'); idleActionBusy = false; }, 2000);
-      } else if (r < 0.65) {
-        setExpr('jito');
-        setPupil((Math.random() > 0.5 ? 1 : -1) * 20, 0);
+      if (idleActionBusy) return;
+
+      if (faceDetected) {
+        // 【人がいる時】キョロキョロしない！普通(ジト目)かニコニコのどちらかだけ
+        if (Math.random() < 0.35) {
+          setExpr('smile');
+        } else {
+          setExpr('jito');
+        }
       } else {
-        setPupil(0, 0);
+        // 【人がいない時】キョロキョロ＆色んな表情
+        const r = Math.random();
+        if (r < 0.18) {
+          idleActionBusy = true;
+          setExpr('close');
+          setTimeout(() => { if (!faceDetected) setExpr('jito'); idleActionBusy = false; }, 2000);
+        } else if (r < 0.34) {
+          idleActionBusy = true;
+          setExpr('squeeze');
+          setTimeout(() => { if (!faceDetected) setExpr('jito'); idleActionBusy = false; }, 2000);
+        } else if (r < 0.50) {
+          setExpr('half');
+          setPupil((Math.random() > 0.5 ? 1 : -1) * 18, 0);
+        } else if (r < 0.65) {
+          setExpr('sad');
+          setPupil(0, 10);
+        } else if (r < 0.82) {
+          setExpr('jito');
+          setPupil((Math.random() > 0.5 ? 1 : -1) * 22, 0);
+        } else {
+          setExpr('kiri');
+          setPupil(0, 0);
+        }
       }
     }, 3000);
 
-    // 顔検出（一番手前＝面積最大の顔をロック）
+    // 顔検出（一番手前＝面積最大の顔をロックして目を合わせる＋水色枠を描画）
     let cameraObj = null;
     let cameraRunning = false;
     let lostTimer = null;
@@ -575,6 +594,7 @@
         if (cameraObj) cameraObj.stop();
         cameraRunning = false;
         faceDetected = false;
+        overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
         this.textContent = '📷 カメラON';
         this.classList.remove('active');
         setStatus('カメラ停止', '');
@@ -587,8 +607,14 @@
         });
         faceDetection.setOptions({ model: 'short', minDetectionConfidence: 0.5 });
         faceDetection.onResults((results) => {
+          // 前のフレームの水色枠を消す
+          overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+
           if (results.detections && results.detections.length > 0) {
             clearTimeout(lostTimer);
+            lostTimer = null;
+
+            // 一番手前（面積が最大）の顔を選ぶ
             let biggest = results.detections[0];
             let maxArea = 0;
             for (const d of results.detections) {
@@ -599,10 +625,23 @@
                 biggest = d;
               }
             }
+
             const bb = biggest.boundingBox;
             const cx = 1 - bb.xCenter;
             const cy = bb.yCenter;
             setPupil((cx - 0.5) * 56, (cy - 0.5) * 44);
+
+            // 認識された顔に水色の枠を描画
+            const cw = overlayCanvas.width;
+            const ch = overlayCanvas.height;
+            const rx = (bb.xCenter - bb.width / 2) * cw;
+            const ry = (bb.yCenter - bb.height / 2) * ch;
+            const rw = bb.width * cw;
+            const rh = bb.height * ch;
+            overlayCtx.strokeStyle = '#38bdf8';
+            overlayCtx.lineWidth = 4;
+            overlayCtx.strokeRect(rx, ry, rw, rh);
+
             if (!faceDetected) {
               faceDetected = true;
               setExpr('jito');
@@ -634,230 +673,6 @@
         setStatus('カメラ起動中', 'active');
       } catch (err) {
         setStatus('カメラエラー', 'error');
-        subtitle.textContent = 'iPadの「設定」→「Safari / Chrome」からカメラをONにして再読み込みしてください。';
-      }
-    });
-
-    // ひらがな→母音（a, i, u, e, o / 句読点は pause）
-    function charToVowel(ch) {
-      if ('、。！？!?, .…　'.includes(ch)) return 'pause';
-      if ('あかさたなはまやらわがざだばぱぁゃ'.includes(ch)) return 'a';
-      if ('いきしちにひみりぎじぢびぴぃ'.includes(ch)) return 'i';
-      if ('うくすつぬふむゆるぐずづぶぷぅゅ'.includes(ch)) return 'u';
-      if ('えけせてねへめれげぜでべぺぇ'.includes(ch)) return 'e';
-      if ('おこそとのほもよろをごぞどぼぽぉょ'.includes(ch)) return 'o';
-      if ('んっ'.includes(ch)) return 'w';
-      return null;
-    }
-
-    let lipTimer = null;
-    let talkExprTimer = null;
-
-    function stopTalking() {
-      clearTimeout(lipTimer);
-      clearInterval(talkExprTimer);
-      isSpeaking = false;
-      setMouth('w');
-      setExpr('jito');
-    }
-
-    function speakText(displayText, kanaText, mainExpr = 'smile') {
-      stopTalking();
-      subtitle.textContent = 'ロボット：' + displayText;
-      isSpeaking = true;
-
-      // 会話中は状況の表情を軸にふんわり動かす
-      setExpr(mainExpr);
-      talkExprTimer = setInterval(() => {
-        if (!isSpeaking) return;
-        const r = Math.random();
-        if (mainExpr === 'sad') {
-          setExpr(r < 0.7 ? 'sad' : 'close');
-        } else if (mainExpr === 'half') {
-          setExpr(r < 0.65 ? 'half' : 'jito');
-        } else if (mainExpr === 'kiri') {
-          setExpr(r < 0.6 ? 'kiri' : 'jito');
-        } else if (mainExpr === 'squeeze') {
-          setExpr(r < 0.55 ? 'squeeze' : 'smile');
-        } else {
-          if (r < 0.5) setExpr('smile');
-          else if (r < 0.85) setExpr('jito');
-          else setExpr('kiri');
-        }
-      }, 1700);
-
-      const steps = [];
-      const src = kanaText || displayText;
-      for (const ch of src) {
-        const v = charToVowel(ch);
-        if (!v) continue;
-        if (v === 'pause') {
-          steps.push({ mouth: 'w', duration: 360 });
-        } else {
-          steps.push({ mouth: v, duration: 135 });
-        }
-      }
-      steps.push({ mouth: 'w', duration: 200 });
-
-      let stepIdx = 0;
-      function runStep() {
-        if (!isSpeaking || stepIdx >= steps.length) {
-          stopTalking();
-          return;
-        }
-        const s = steps[stepIdx++];
-        setMouth(s.mouth);
-        lipTimer = setTimeout(runStep, s.duration);
-      }
-      runStep();
-
-      if ('speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(displayText);
-          utter.lang = 'ja-JP';
-          utter.rate = 1.02;
-          utter.onend = () => { setTimeout(stopTalking, 150); };
-          utter.onerror = stopTalking;
-          window.speechSynthesis.speak(utter);
-        } catch (e) {}
-      }
-    }
-
-    // 班員のAPIと後から連携するための関数（これを呼べばそのまま喋って表情が変わる）
-    window.robotReplyFromAPI = function(text, kana, expr = 'smile') {
-      speakText(text, kana || text, expr);
-    };
-
-    document.getElementById('btn-test-talk').addEventListener('click', () => {
-      speakText(
-        'こんにちはぁ。今日もゆるっとお話しましょ。なにかありました？',
-        'こんにちはぁ。、きょうもゆるっとおはなしましょ。、なにかありました？',
-        'smile'
-      );
-    });
-
-    // 感情・雰囲気ベース＋ランダム相づちの会話エンジン（ふんわりマイペース後輩）
-    function makeReply(heard) {
-      // 学校案内
-      if (heard.includes('理科室')) return { text: 'あ、理科室ですね。北校舎の3階にありますよー。', kana: 'あ、りかしつですね。、きたこうしゃのさんがいにありますよー。', expr: 'kiri' };
-      if (heard.includes('保健室')) return { text: '保健室は、1階の職員室のとなりですよー。大丈夫ですかぁ？', kana: 'ほけんしつは、いっかいのしょくいんしつのとなりですよー。、だいじょうぶですかぁ？', expr: 'sad' };
-      if (heard.includes('トイレ')) return { text: 'トイレは階段のすぐ横ですー。気をつけて行ってね。', kana: 'といれはかいだんのすぐよこですー。、きをつけていってね。', expr: 'jito' };
-      if (heard.includes('職員室')) return { text: '職員室は1階の玄関入って右側ですよー。', kana: 'しょくいんしつはいっかいのげんかんはいってみぎがわですよー。', expr: 'kiri' };
-      if (heard.includes('体育館')) return { text: '体育館は、渡り廊下を進んだ先にありますよー。', kana: 'たいいくかんは、わたりろうかをすすんださきにありますよー。', expr: 'smile' };
-
-      // あいさつ（時間帯で少し変化）
-      if (heard.includes('おはよう') || heard.includes('こんにちは') || heard.includes('こんばんは')) {
-        const h = new Date().getHours();
-        if (h < 11) return { text: 'おはようございまーす。ちゃんと起きられました？ 今日もゆるっと行きましょ。', kana: 'おはようございまーす。、ちゃんとおきられました？、きょうもゆるっといきましょ。', expr: 'smile' };
-        if (h < 17) return { text: 'こんにちはー。なにか話したいことありました？ なんでも聞くんで言ってね。', kana: 'こんにちはー。、なにかはなしたいことありました？、なんでもきくんでいってね。', expr: 'smile' };
-        return { text: 'こんばんはー。今日も一日お疲れさまぁ。ゆっくりしていってくださいね。', kana: 'こんばんはー。、きょうもいちにちおつかれさまぁ。、ゆっくりしていってくださいね。', expr: 'smile' };
-      }
-
-      // 雰囲気分類：ネガティブ（悲しい・つらい・失敗・疲れた・失恋など）
-      const negWords = ['振られた', 'フラれた', '別れた', '悲しい', 'つらい', 'しんどい', '泣', '嫌', 'いや', 'ムカつく', 'むかつく', '最悪', 'だめ', 'ダメ', '無理', 'むり', '失敗', '怒られ', '不安', 'さみしい', '寂しい'];
-      if (negWords.some(w => heard.includes(w))) {
-        return pick([
-          { text: 'え、大丈夫ですかぁ……？ それはつらいですよね……。話ならいつでも聞くんで、今日は無理しないでね。', kana: 'え、だいじょうぶですかぁ……？、それはつらいですよね……。、はなしならいつでもきくんで、きょうはむりしないでね。', expr: 'sad' },
-          { text: 'えぇ、そんなことがあったんですかぁ……。大変でしたね。ゆっくりでいいんで、いつでも私に話してくださいね。', kana: 'えぇ、そんなことがあったんですかぁ……。、たいへんでしたね。、ゆっくりでいいんで、いつでもわたしにはなしてくださいね。', expr: 'sad' },
-          { text: 'うーん、それはちょっとしんどいですねぇ……。いったん深呼吸しましょ？ そばにいますからね。', kana: 'うーん、それはちょっとしんどいですねぇ……。、いったんしんこきゅうしましょ？、そばにいますからね。', expr: 'sad' }
-        ]);
-      }
-
-      // 雰囲気分類：眠い・疲れた・だるい
-      const tiredWords = ['疲れた', 'つかれた', '眠い', 'ねむい', 'だるい', '寝たい', 'ねたい', '寒い', 'さむい', '課題', 'テスト', '宿題'];
-      if (tiredWords.some(w => heard.includes(w))) {
-        return pick([
-          { text: 'お疲れさまですー。ちょっと休憩したくなりますよねぇ。無理しすぎないでね。', kana: 'おつかれさまですー。、ちょっときゅうけいしたくなりますよねぇ。、むりしすぎないでね。', expr: 'half' },
-          { text: 'ふあぁ、今日もお疲れさまぁ。私とちょっとゆっくりしませんか？', kana: 'ふあぁ、きょうもおつかれさまぁ。、わたしとちょっとゆっくりしませんか？', expr: 'half' }
-        ]);
-      }
-
-      // 雰囲気分類：ポジティブ（嬉しい・楽しい・好き・褒め言葉）
-      const posWords = ['嬉しい', 'うれしい', '楽しい', 'たのしい', 'やった', '最高', '好き', 'すき', '可愛い', 'かわいい', 'すごい', '勝った', 'いいこと', '美味しい', 'おいしい'];
-      if (posWords.some(w => heard.includes(w))) {
-        return pick([
-          { text: 'わぁ、いいですねぇ！ なんかこっちまで嬉しくなっちゃいます。', kana: 'わぁ、いいですねぇ！、なんかこっちまでうれしくなっちゃいます。', expr: 'smile' },
-          { text: 'えへへ、なんだか幸せな気分ですねー。もっと聞かせてほしいなぁ。', kana: 'えへへ、なんだかしあわせなきぶんですねー。、もっときかせてほしいなぁ。', expr: 'squeeze' },
-          { text: 'おっ、いい感じですねぇ。そういうの私も好きですよ。', kana: 'おっ、いいかんじですねぇ。、そういうのわたしもすきですよ。', expr: 'smile' }
-        ]);
-      }
-
-      // 雰囲気分類：疑問・相談系
-      if (heard.includes('？') || heard.includes('?') || heard.includes('かな') || heard.includes('どう思う') || heard.includes('ですか') || heard.includes('なに')) {
-        return pick([
-          { text: 'うーん、難しいところですねぇ……。ちなみに先輩はどう思ってるんですか？', kana: 'うーん、むずかしいところですねぇ……。、ちなみにせんぱいはどうおもってるんですか？', expr: 'jito' },
-          { text: 'えっとー、私なりの感じだと、ゆっくり決めてもいいと思いますよ？', kana: 'えっとー、わたしなりのかんじだと、ゆっくりきめてもいいとおもいますよ？', expr: 'kiri' }
-        ]);
-      }
-
-      // その他：どんな話題が来てもふんわり受け止める相づち
-      return pick([
-        { text: 'へぇー、そんなことがあるんですねぇ。それでそれで、どうなったんですか？', kana: 'へぇー、そんなことがあるんですねぇ。、それでそれで、どうなったんですか？', expr: 'jito' },
-        { text: 'なるほどー、そういう感じなんですね。もうちょっと詳しく聞かせてよ。', kana: 'なるほどー、そういうかんじなんですね。、もうちょっとくわしくきかせてよ。', expr: 'smile' },
-        { text: 'うーん、なるほどなぁ。なんか話してくれて嬉しいですよ。', kana: 'うーん、なるほどなぁ。、なんかはなしてくれてうれしいですよ。', expr: 'smile' },
-        { text: 'ふむふむ、聞いてますよー。続きとかあったら教えてね。', kana: 'ふむふむ、きいてますよー。、つづきとかあったらおしえてね。', expr: 'jito' }
-      ]);
-    }
-
-    // 音声認識（Web Speech API）
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    let voiceRunning = false;
-
-    document.getElementById('btn-voice').addEventListener('click', function() {
-      if (!SpeechRec) {
-        setStatus('音声認識非対応', 'error');
-        subtitle.textContent = 'このブラウザは音声認識に対応していません。Safariで試してください。';
-        return;
-      }
-
-      if (voiceRunning) {
-        voiceRunning = false;
-        if (recognition) recognition.stop();
-        this.textContent = '🎙️ 音声認識ON';
-        this.classList.remove('active');
-        setStatus('音声停止', '');
-        return;
-      }
-
-      recognition = new SpeechRec();
-      recognition.lang = 'ja-JP';
-      recognition.interimResults = false;
-      recognition.continuous = true;
-
-      recognition.onstart = () => {
-        voiceRunning = true;
-        this.textContent = '🎙️ 音声認識OFF';
-        this.classList.add('active');
-        setStatus('聞き取り中…', 'listening');
-      };
-
-      recognition.onresult = (event) => {
-        const res = event.results[event.results.length - 1];
-        if (!res.isFinal) return;
-        const transcript = res[0].transcript.trim();
-        subtitle.textContent = 'あなた：' + transcript;
-        setStatus('聞き取り完了', 'active');
-        const reply = makeReply(transcript);
-        setTimeout(() => speakText(reply.text, reply.kana, reply.expr), 300);
-      };
-
-      recognition.onerror = (event) => {
-        setStatus('音声エラー: ' + event.error, 'error');
-        subtitle.textContent = 'iPadの「設定」→「Safari / Chrome」からマイクをONにして再読み込みしてください。';
-      };
-
-      recognition.onend = () => {
-        if (voiceRunning) {
-          try { recognition.start(); } catch (e) {}
-        }
-      };
-
-      try {
-        recognition.start();
-      } catch (e) {
-        setStatus('音声起動エラー', 'error');
       }
     });
   </script>
