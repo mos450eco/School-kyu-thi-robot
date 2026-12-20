@@ -74,6 +74,17 @@
       max-width: 960px;
       margin-top: -110px;
       transform: scale(1.25);
+      transition: transform 0.25s ease, margin-top 0.25s ease;
+    }
+
+    /* 口なしモード：口を消して、目をもう少し前（大きく・中央）に持ってくる */
+    .face-container.no-mouth {
+      margin-top: -70px;
+      transform: scale(1.42);
+    }
+
+    .face-container.no-mouth .mouth-wrap {
+      display: none;
     }
 
     .eyes-row {
@@ -356,6 +367,18 @@
       flex-wrap: wrap;
       gap: 6px;
       justify-content: center;
+      align-items: center;
+    }
+
+    .mouth-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    body.no-mouth-mode .mouth-controls {
+      display: none;
     }
 
     button {
@@ -427,6 +450,7 @@
       <button id="btn-camera">📷 カメラON</button>
       <button id="btn-theme">☀️ ホワイト</button>
       <button id="btn-cheek" class="active">🌸 ほっぺ</button>
+      <button id="btn-mouth-toggle" class="active">👄 口あり</button>
       <button id="btn-hide-ui">👁️ UIを隠す</button>
     </div>
     <div class="btn-row">
@@ -437,13 +461,15 @@
       <button data-expr="half" class="expr-btn">半目</button>
       <button data-expr="close" class="expr-btn">閉じ目</button>
       <button data-expr="squeeze" class="expr-btn">ギュッ</button>
-      <span style="opacity:0.4; padding:0 2px;">|</span>
-      <button data-mouth="w" class="mouth-btn active">ω</button>
-      <button data-mouth="a" class="mouth-btn">あ</button>
-      <button data-mouth="i" class="mouth-btn">い</button>
-      <button data-mouth="u" class="mouth-btn">う</button>
-      <button data-mouth="e" class="mouth-btn">え</button>
-      <button data-mouth="o" class="mouth-btn">お</button>
+      <span class="mouth-controls">
+        <span style="opacity:0.4; padding:0 2px;">|</span>
+        <button data-mouth="w" class="mouth-btn active">ω</button>
+        <button data-mouth="a" class="mouth-btn">あ</button>
+        <button data-mouth="i" class="mouth-btn">い</button>
+        <button data-mouth="u" class="mouth-btn">う</button>
+        <button data-mouth="e" class="mouth-btn">え</button>
+        <button data-mouth="o" class="mouth-btn">お</button>
+      </span>
     </div>
   </div>
 
@@ -526,6 +552,15 @@
     btnCheek.addEventListener('click', () => {
       const hidden = face.classList.toggle('no-cheek');
       btnCheek.classList.toggle('active', !hidden);
+    });
+
+    // 口あり / 口なし 切り替え
+    const btnMouthToggle = document.getElementById('btn-mouth-toggle');
+    btnMouthToggle.addEventListener('click', () => {
+      const isNoMouth = face.classList.toggle('no-mouth');
+      document.body.classList.toggle('no-mouth-mode', isNoMouth);
+      btnMouthToggle.classList.toggle('active', !isNoMouth);
+      btnMouthToggle.textContent = isNoMouth ? '🚫 口なし' : '👄 口あり';
     });
 
     document.getElementById('btn-hide-ui').addEventListener('click', () => {
