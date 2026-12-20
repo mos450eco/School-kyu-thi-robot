@@ -241,14 +241,14 @@
     }
 
     /* ほっぺ（z-index:6 にして、万が一の描画バグでも線が入らないようにする） */
+      /* ほっぺ（blurを使わずグラデーションでぼかすので、Safariの黒い線が100%出ない！） */
     .cheek {
       position: absolute;
-      bottom: -48px;
-      width: 140px;
-      height: 56px;
+      bottom: -52px;
+      width: 150px;
+      height: 64px;
       border-radius: 50%;
-      background: var(--cheek-color);
-      filter: blur(4px);
+      background: radial-gradient(ellipse at center, var(--cheek-color) 0%, var(--cheek-color) 40%, rgba(249, 168, 212, 0) 72%);
       pointer-events: none;
       transition: opacity 0.2s ease;
       z-index: 6;
