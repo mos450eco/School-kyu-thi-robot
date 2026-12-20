@@ -170,36 +170,46 @@
 
     /* 通常（ジト目）：下まぶたなし・半分より少し上で瞳孔がしっかり見える */
     .face-container.expr-jito .lid-top { transform: translateY(33%); }
-    .face-container.expr-jito .lid-bottom { transform: translateY(0%); }
+    .face-container.expr-jito .lid-bottom { transform: translateY(0%); border-top-width: 0; }
 
     /* キリッ：下まぶたなし */
     .face-container.expr-kiri .eye.left .lid-top { transform: translateY(35%) rotate(15deg); }
     .face-container.expr-kiri .eye.right .lid-top { transform: translateY(35%) rotate(-15deg); }
-    .face-container.expr-kiri .lid-bottom { transform: translateY(0%); }
+    .face-container.expr-kiri .lid-bottom { transform: translateY(0%); border-top-width: 0; }
 
     /* 悲しい（ハの字）：下まぶたなし */
     .face-container.expr-sad .eye.left .lid-top { transform: translateY(35%) rotate(-16deg); }
     .face-container.expr-sad .eye.right .lid-top { transform: translateY(35%) rotate(16deg); }
-    .face-container.expr-sad .lid-bottom { transform: translateY(0%); }
+    .face-container.expr-sad .lid-bottom { transform: translateY(0%); border-top-width: 0; }
 
-    /* 半目：上まぶただけ半分より少し下ろす（下まぶたなし） */
-    .face-container.expr-half .lid-top { transform: translateY(44%); }
-    .face-container.expr-half .lid-bottom { transform: translateY(0%); }
+    /* 半目（スケッチ通り：上下からまっすぐ挟んで、下まぶたにもくっきり線を入れる） */
+    .face-container.expr-half .lid-top {
+      transform: translateY(42%);
+      border-bottom-width: 8px;
+    }
+    .face-container.expr-half .lid-bottom {
+      transform: translateY(-38%);
+      border-top-width: 8px;
+    }
 
     /* 閉じ目：上まぶたの線が真ん中にくっきり1本線で見える */
     .face-container.expr-close .lid-top { transform: translateY(50%); border-bottom-width: 8px; }
-    .face-container.expr-close .lid-bottom { transform: translateY(-50%); }
+    .face-container.expr-close .lid-bottom { transform: translateY(-50%); border-top-width: 0; }
 
     /* ギュッ：目全体を傾けてから、上まぶたの線を真ん中にくっきり1本線 */
     .face-container.expr-squeeze .eye.left { transform: rotate(16deg); }
     .face-container.expr-squeeze .eye.right { transform: rotate(-16deg); }
     .face-container.expr-squeeze .lid-top { transform: translateY(50%); border-bottom-width: 8px; }
-    .face-container.expr-squeeze .lid-bottom { transform: translateY(-50%); }
+    .face-container.expr-squeeze .lid-bottom { transform: translateY(-50%); border-top-width: 0; }
 
-    /* ニコニコ（顔認証されている時に時々する優しい表情） */
-    .face-container.expr-smile .lid-top { transform: translateY(20%); }
+    /* ニコニコ（下まぶたにもくっきり線を入れて優しい笑顔にする） */
+    .face-container.expr-smile .lid-top {
+      transform: translateY(20%);
+      border-bottom-width: 8px;
+    }
     .face-container.expr-smile .lid-bottom {
-      transform: translateY(-28%);
+      transform: translateY(-32%);
+      border-top-width: 8px;
       border-radius: 50% 50% 0 0;
     }
 
@@ -211,6 +221,7 @@
     }
     .face-container.is-blinking .lid-bottom {
       transform: translateY(-50%) !important;
+      border-top-width: 0 !important;
       border-radius: 0 !important;
       transition: transform 0.08s ease !important;
     }
@@ -536,7 +547,6 @@
     let faceDetected = false;
     let idleActionBusy = false;
 
-    // 瞬きは「顔がある時」も「ない時」も自然に実行
     function scheduleNextBlink() {
       const delay = 2600 + Math.random() * 2800;
       setTimeout(() => {
@@ -546,19 +556,16 @@
     }
     scheduleNextBlink();
 
-    // 3秒ごとの動き切り替え
     setInterval(() => {
       if (idleActionBusy) return;
 
       if (faceDetected) {
-        // 【人がいる時】キョロキョロしない！普通(ジト目)かニコニコのどちらかだけ
         if (Math.random() < 0.35) {
           setExpr('smile');
         } else {
           setExpr('jito');
         }
       } else {
-        // 【人がいない時】キョロキョロ＆色んな表情
         const r = Math.random();
         if (r < 0.18) {
           idleActionBusy = true;
@@ -607,14 +614,12 @@
         });
         faceDetection.setOptions({ model: 'short', minDetectionConfidence: 0.5 });
         faceDetection.onResults((results) => {
-          // 前のフレームの水色枠を消す
           overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
 
           if (results.detections && results.detections.length > 0) {
             clearTimeout(lostTimer);
             lostTimer = null;
 
-            // 一番手前（面積が最大）の顔を選ぶ
             let biggest = results.detections[0];
             let maxArea = 0;
             for (const d of results.detections) {
@@ -631,7 +636,6 @@
             const cy = bb.yCenter;
             setPupil((cx - 0.5) * 56, (cy - 0.5) * 44);
 
-            // 認識された顔に水色の枠を描画
             const cw = overlayCanvas.width;
             const ch = overlayCanvas.height;
             const rx = (bb.xCenter - bb.width / 2) * cw;
