@@ -77,9 +77,9 @@
       transition: transform 0.25s ease, margin-top 0.25s ease;
     }
 
-    /* 口なしモード：口を消して、目をもう少し前（大きく・中央）に持ってくる */
+    /* 口なしモード：大きさそのまま、画面のど真ん中に配置 */
     .face-container.no-mouth {
-      margin-top: -70px;
+      margin-top: 0;
       transform: scale(1.42);
     }
 
@@ -95,7 +95,7 @@
       position: relative;
     }
 
-    /* 目 */
+    /* 目（Safariで回転時の線のはみ出しを防ぐため clip-path と isolation を追加） */
     .eye {
       position: relative;
       width: 190px;
@@ -104,6 +104,9 @@
       background: var(--eye-bg);
       border: 8px solid var(--line-color);
       overflow: hidden;
+      clip-path: circle(50% at 50% 50%);
+      -webkit-clip-path: circle(50% at 50% 50%);
+      isolation: isolate;
       transition: transform 0.16s ease;
     }
 
@@ -151,11 +154,11 @@
       background: rgba(255, 255, 255, 0.92);
     }
 
-    /* まぶた（上まぶたを手前 z-index:4 にして、閉じ目・ギュッの線をくっきり出す） */
+    /* まぶた（幅を少しスリムにしてSafariのはみ出しバグも防止） */
     .lid-top, .lid-bottom {
       position: absolute;
-      left: -35%;
-      width: 170%;
+      left: -15%;
+      width: 130%;
       height: 120%;
       background: var(--lid-color);
       border-color: var(--line-color);
@@ -173,7 +176,7 @@
     .lid-bottom {
       bottom: -120%;
       z-index: 3;
-      border-width: 0; /* 通常時は下まぶたの線を出さない */
+      border-width: 0;
       transform-origin: center top;
     }
 
@@ -237,7 +240,7 @@
       transition: transform 0.08s ease !important;
     }
 
-    /* ほっぺ（外側＆薄いピンク） */
+    /* ほっぺ（z-index:6 にして、万が一の描画バグでも線が入らないようにする） */
     .cheek {
       position: absolute;
       bottom: -48px;
@@ -248,7 +251,7 @@
       filter: blur(4px);
       pointer-events: none;
       transition: opacity 0.2s ease;
-      z-index: 2;
+      z-index: 6;
     }
     .cheek.left { left: -115px; }
     .cheek.right { right: -115px; }
